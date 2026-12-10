@@ -12,10 +12,13 @@ import Text from "~/components/text";
 import Title from "~/components/title";
 import { useForm } from "~/hooks/use-form";
 import type { User } from "~/types";
+import { cleanRegistrationKey, isRegistrationKey } from "~/utils/registration-key";
 import { getUserDisplayName } from "~/utils/user";
 
 const registerSchema = type({
-  register_key: "string == 24",
+  register_key: type("string").narrow(
+    (key, ctx) => isRegistrationKey(key) || ctx.mustBe("a key starting with hskey-authreq-"),
+  ),
   user: "string > 0",
 });
 
@@ -41,9 +44,10 @@ export default function NewMachine(data: NewMachineProps) {
           <input name="action_id" type="hidden" value="register" />
           <Input
             {...form.field("register_key")}
+            onChange={(value) => form.setValue("register_key", cleanRegistrationKey(value))}
             required
             label="Machine Key"
-            placeholder="AbCd..."
+            placeholder="hskey-authreq-..."
           />
           <Select
             required
