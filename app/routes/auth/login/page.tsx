@@ -86,13 +86,10 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     credentials: "include",
   });
   if (res.redirected) {
-    // The server issued a session cookie and sent us to /machines —
-    // continue client-side so the SPA boots authenticated.
-    if (readPendingLink()) {
-      throw redirect(postLoginPath());
-    }
-    const url = new URL(res.url);
-    throw redirect(url.pathname + url.search);
+    // The server issued a session cookie — continue client-side so the SPA
+    // boots authenticated. res.url includes the basename, which redirect()
+    // would add a second time.
+    throw redirect(postLoginPath());
   }
   const data = (await res.json()) as { success?: boolean; message?: string };
   if (data && data.success === false) {

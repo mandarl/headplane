@@ -11,6 +11,7 @@ import { apiAction, apiGet } from "~/lib/api";
 import type { Machine, User } from "~/types";
 import cn from "~/utils/cn";
 import { sortNodeTags, type PopulatedNode } from "~/utils/node-info";
+import toast from "~/utils/toast";
 
 import type { Route } from "./+types/overview";
 import { MachineFilters } from "./components/machine-filters";
@@ -53,7 +54,15 @@ export async function clientLoader() {
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
-  return apiAction("/machines/actions", await request.formData());
+  const result = await apiAction<{ error?: unknown } | null>(
+    "/machines/actions",
+    await request.formData(),
+  );
+  // The dialogs close on submit, so a failure has to surface here.
+  if (typeof result?.error === "string") {
+    toast(result.error, 10000);
+  }
+  return result;
 }
 
 type SortField = "name" | "ip" | "version" | "lastSeen";

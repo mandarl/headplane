@@ -32,6 +32,8 @@ type stubHeadscaleV1 struct {
 	policy   string
 	preKeys  []map[string]any
 	nodeErr  int // if nonzero, /api/v1/node answers with this status
+	// if nonzero, /api/v1/node/register answers with this status
+	registerErr int
 }
 
 func (s *stubHeadscaleV1) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -98,6 +100,11 @@ func (s *stubHeadscaleV1) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		switch {
 		case r.URL.Path == "/api/v1/node/register" && r.Method == http.MethodPost:
+			if s.registerErr != 0 {
+				w.WriteHeader(s.registerErr)
+				write(map[string]any{"title": "rejected"})
+				return
+			}
 			write(map[string]any{"node": map[string]any{"id": "42", "tags": []any{}}})
 		case strings.HasPrefix(r.URL.Path, "/api/v1/node/") && r.Method == http.MethodGet:
 			id := strings.TrimPrefix(r.URL.Path, "/api/v1/node/")
@@ -905,5 +912,20 @@ func TestV1AgentDisabledAndPhase5Handlers(t *testing.T) {
 	var msg string
 	if err := json.Unmarshal(rec.Body.Bytes(), &msg); err != nil || msg != "The Headscale configuration file is not editable." {
 		t.Fatalf("restrictions/actions: body = %v", rec.Body.String())
+	}
+}
+
+func TestV1RegisterRejectedKey(t *testing.T) {
+	for _, status := range []int{http.StatusBadRequest, http.StatusNotFound} {
+		stub := defaultStub()
+		stub.registerErr = status
+		srv, _, cookie := testV1Server(t, stub)
+		rec := v1Post(t, srv, cookie, "/machines/actions", map[string]any{
+			"action_id": "register", "register_key": "k", "user": "alice",
+		})
+		msg, _ := decodeBody(t, rec)["error"].(string)
+		if rec.Code != status || !strings.Contains(msg, "did not accept this key") {
+			t.Fatalf("status = %d error = %q, want %d and a key hint", rec.Code, msg, status)
+		}
 	}
 }

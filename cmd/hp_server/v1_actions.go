@@ -54,6 +54,13 @@ func (s *Server) handleMachineActions(w http.ResponseWriter, r *http.Request) {
 		}
 		node, err := api.RegisterNode(user, key)
 		if err != nil {
+			var apiErr *hsapi.APIError
+			if errors.As(err, &apiErr) &&
+				(apiErr.StatusCode == http.StatusBadRequest || apiErr.StatusCode == http.StatusNotFound) {
+				writeError(w, apiErr.StatusCode, "Headscale did not accept this key. "+
+					"Paste all of it, including hskey-authreq-, or get a new one if it has expired.")
+				return
+			}
 			writeAPIError(w, err)
 			return
 		}
