@@ -1,45 +1,6 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 
-import {
-  clearPendingLink,
-  describeUserAgent,
-  postLoginPath,
-  readPendingLink,
-  savePendingLink,
-} from "~/lib/link-login";
-
-describe("pending link across sign-in", () => {
-  beforeEach(() => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("sessionStorage", {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-      removeItem: (k: string) => void store.delete(k),
-    });
-    vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  test("sign-in returns to the approval page only while a code is pending", () => {
-    expect(postLoginPath()).toBe("/machines");
-    savePendingLink("abc");
-    expect(readPendingLink()).toBe("abc");
-    expect(postLoginPath()).toBe("/link");
-    clearPendingLink();
-    expect(postLoginPath()).toBe("/machines");
-  });
-
-  test("a stale or corrupt code is ignored", () => {
-    savePendingLink("abc");
-    vi.advanceTimersByTime(2 * 60 * 1000);
-    expect(postLoginPath()).toBe("/machines");
-    sessionStorage.setItem("hp_pending_link", "{nope");
-    expect(readPendingLink()).toBeNull();
-  });
-});
+import { describeUserAgent } from "~/lib/link-login";
 
 test.each([
   [

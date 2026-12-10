@@ -52,6 +52,7 @@ export default defineConfig({
             items: [
               { text: "Single Sign-On (SSO)", link: "/features/sso" },
               { text: "Passkeys", link: "/features/passkeys" },
+              { text: "Adding Devices by QR Code", link: "/features/add-device" },
               { text: "Headplane Agent", link: "/features/agent" },
               { text: "Browser SSH", link: "/features/ssh" },
             ],

@@ -170,11 +170,13 @@ func (s *Server) createLinkedSession(p *auth.Principal) (string, error) {
 	}
 }
 
-// denyLinkFraming stops other sites from overlaying the approval page to
-// trick a signed-in user into tapping Approve. The page also refuses to
+// denyApprovalFraming stops other sites from overlaying the approval pages to
+// trick a signed-in user into tapping Approve. The pages also refuse to
 // render inside a frame, since the client router matches paths more loosely.
-func (s *Server) denyLinkFraming(w http.ResponseWriter, pathname string) {
-	if strings.EqualFold(strings.TrimRight(pathname, "/"), s.basename+"/link") {
+func (s *Server) denyApprovalFraming(w http.ResponseWriter, pathname string) {
+	page := strings.TrimRight(pathname, "/")
+	if strings.EqualFold(page, s.basename+"/link") ||
+		strings.EqualFold(page, s.basename+"/approve-device") {
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
 	}

@@ -11,6 +11,11 @@ export function cleanRegistrationKey(input: string): string {
   return input.match(AUTH_REQUEST_KEY)?.[0] ?? input.trim();
 }
 
+/** The last few characters, short enough to compare across two screens. */
+export function registrationKeyHint(key: string): string {
+  return key.slice(-4);
+}
+
 export function isRegistrationKey(key: string): boolean {
   return REGISTRATION_KEY.test(key);
 }

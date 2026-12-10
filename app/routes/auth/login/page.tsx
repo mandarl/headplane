@@ -13,8 +13,8 @@ import Card from "~/components/card";
 import Code from "~/components/code";
 import Input from "~/components/input";
 import Link from "~/components/link";
-import { postLoginPath, readPendingLink } from "~/lib/link-login";
 import { isWebAuthnSupported, loginWithPasskey } from "~/lib/passkey";
+import { hasPendingApproval, postLoginPath } from "~/lib/pending-approval";
 import type { OidcErrorCode } from "~/server/oidc/provider";
 import { useLiveData } from "~/utils/live-data";
 
@@ -70,7 +70,7 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
     oidcErrorCodes: login.oidcErrorCodes,
     passkeyEnabled: login.passkeyEnabled && isWebAuthnSupported(),
     linkLoginEnabled: login.passkeyEnabled,
-    approvingLink: readPendingLink() !== null,
+    approving: hasPendingApproval(),
     urlState,
   };
 }
@@ -100,7 +100,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 
 export default function Page({ loaderData, actionData }: Route.ComponentProps) {
   const { isCookieSecureEnabled, isOidcConnectorEnabled, oidcErrorCodes, urlState } = loaderData;
-  const { passkeyEnabled, linkLoginEnabled, approvingLink } = loaderData;
+  const { passkeyEnabled, linkLoginEnabled, approving } = loaderData;
   const [linking, setLinking] = useState(false);
 
   const [showCookieWarning, setShowCookieWarning] = useState(false);
@@ -187,7 +187,7 @@ export default function Page({ loaderData, actionData }: Route.ComponentProps) {
         ) : undefined}
         <Card className="max-w-md">
           <Card.Title>Welcome to Headplane</Card.Title>
-          {approvingLink ? (
+          {approving ? (
             <Card.Text className="mb-4 font-medium">
               Sign in on this phone first, then you can approve the other device.
             </Card.Text>

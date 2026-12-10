@@ -5,14 +5,12 @@ import Button from "~/components/button";
 import Card from "~/components/card";
 import Link from "~/components/link";
 import {
-  clearPendingLink,
   decideLinkRequest,
   describeUserAgent,
   getLinkDetails,
   type LinkDetails,
-  readPendingLink,
-  savePendingLink,
 } from "~/lib/link-login";
+import { clearPendingApproval, pendingCode, savePendingApproval } from "~/lib/pending-approval";
 
 import type { Route } from "./+types/link";
 
@@ -27,17 +25,17 @@ export async function clientLoader(): Promise<LinkData> {
   if (window.top !== window.self) {
     return { state: "framed" };
   }
-  const code = window.location.hash.slice(1) || readPendingLink();
+  const code = window.location.hash.slice(1) || pendingCode("/link");
   if (!code) {
     return { state: "expired" };
   }
   const details = await getLinkDetails(code);
   if (details === "signed-out") {
-    savePendingLink(code);
+    savePendingApproval("/link", code);
     throw redirect("/login");
   }
   if (details === "expired") {
-    clearPendingLink();
+    clearPendingApproval();
     return { state: "expired" };
   }
   return { state: "ready", code, details };
@@ -67,10 +65,10 @@ export default function Page({ loaderData }: Route.ComponentProps) {
     try {
       const result = await decideLinkRequest(code, approve);
       if (result === "signed-out") {
-        savePendingLink(code);
+        savePendingApproval("/link", code);
         await navigate("/login");
       } else {
-        clearPendingLink();
+        clearPendingApproval();
         setOutcome(result === "expired" ? "expired" : approve ? "approved" : "denied");
       }
     } catch (err) {

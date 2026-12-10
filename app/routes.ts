@@ -47,6 +47,11 @@ export default [
   // Approves another device's sign-in (QR link from its login page).
   route("/link", "routes/auth/link.tsx"),
 
+  // Adds a new device from its Tailscale sign-in: /add-device is what the new
+  // device shows, /approve-device is what its QR opens on a signed-in phone.
+  route("/add-device", "routes/auth/add-device.tsx"),
+  route("/approve-device", "routes/auth/approve-device.tsx"),
+
   // Full-screen browser SSH/RDP terminals. Client-rendered; their
   // clientLoaders fetch /api/v1/{ssh,rdp}/:id (Go server mints the
   // 5-minute ephemeral pre-auth key). Outside the app chrome layout.
