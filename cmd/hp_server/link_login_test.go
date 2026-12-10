@@ -162,9 +162,9 @@ func TestLinkLoginRefusals(t *testing.T) {
 	}
 }
 
-func TestLinkPageCannotBeFramed(t *testing.T) {
+func TestApprovalPagesCannotBeFramed(t *testing.T) {
 	srv := linkServer(t)
-	for path, want := range map[string]string{"/admin/link": "DENY", "/admin/LINK/": "DENY", "/admin/login": ""} {
+	for path, want := range map[string]string{"/admin/link": "DENY", "/admin/LINK/": "DENY", "/admin/approve-device": "DENY", "/admin/login": ""} {
 		rec := httptest.NewRecorder()
 		srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		if got := rec.Header().Get("X-Frame-Options"); got != want {

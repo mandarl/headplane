@@ -216,7 +216,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// 5. Static assets + SPA fallback for GET/HEAD under the basename.
 	if strings.HasPrefix(pathname, s.basename+"/") {
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
-			s.denyLinkFraming(w, pathname)
+			s.denyApprovalFraming(w, pathname)
 			s.serveStatic(w, r, pathname)
 			return
 		}

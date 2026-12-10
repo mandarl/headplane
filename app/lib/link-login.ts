@@ -85,44 +85,6 @@ export function linkUrl(code: string): string {
   return `${window.location.origin}${__PREFIX__}/link#${code}`;
 }
 
-// MARK: Resuming after sign-in
-//
-// The approving phone may itself be signed out. The code is parked in
-// sessionStorage while it signs in, then the login page returns to /link.
-
-const PENDING_KEY = "hp_pending_link";
-const PENDING_TTL_MS = 2 * 60 * 1000;
-
-export function savePendingLink(code: string): void {
-  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ code, savedAt: Date.now() }));
-}
-
-export function clearPendingLink(): void {
-  sessionStorage.removeItem(PENDING_KEY);
-}
-
-export function readPendingLink(): string | null {
-  try {
-    const raw = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as {
-      code?: unknown;
-      savedAt?: unknown;
-    } | null;
-    if (typeof raw?.code === "string" && typeof raw.savedAt === "number") {
-      if (Date.now() - raw.savedAt < PENDING_TTL_MS) {
-        return raw.code;
-      }
-    }
-  } catch {
-    // Corrupt entry: treat as absent.
-  }
-  return null;
-}
-
-/** Where a completed sign-in should land. */
-export function postLoginPath(): string {
-  return readPendingLink() ? "/link" : "/machines";
-}
-
 /** "Chrome on Android" from a user agent. A hint for humans, not a check. */
 export function describeUserAgent(ua: string): string {
   const pick = (table: [RegExp, string][]) => table.find(([re]) => re.test(ua))?.[1];

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { renderSVG } from "uqr";
 
 import Button from "~/components/button";
 import Card from "~/components/card";
+import QrCode from "~/components/qr-code";
 import {
   cancelLinkRequest,
   type LinkRequest,
@@ -101,16 +101,11 @@ export default function LinkPanel({ onApproved, onBack }: LinkPanelProps) {
             Scan this code with the camera on a phone that can sign in to Headplane, then approve
             the request there.
           </Card.Text>
-          <div className="mx-auto mt-4 aspect-square w-full max-w-60 rounded-md bg-white">
-            {link ? (
-              <img
-                alt="QR code to approve this sign-in from another phone"
-                className="size-full rounded-md"
-                src={`data:image/svg+xml,${encodeURIComponent(
-                  renderSVG(linkUrl(link.code), { ecc: "M", border: 4 }),
-                )}`}
-              />
-            ) : undefined}
+          <div className="mt-4">
+            <QrCode
+              alt="QR code to approve this sign-in from another phone"
+              value={link ? linkUrl(link.code) : undefined}
+            />
           </div>
           <Card.Text className="mt-4 text-center text-sm">
             Check that the other phone shows this number:
