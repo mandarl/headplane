@@ -42,19 +42,13 @@ export async function clientLoader(): Promise<{ colorScheme: ColorScheme }> {
   return { colorScheme: isValidColorScheme(colorScheme) ? colorScheme : "system" };
 }
 
+// Rendered inside Layout, so it must not bring its own <html>/<body>: React
+// would strip the real body's classes when this unmounts.
 export function HydrateFallback() {
   return (
-    <html lang="en">
-      <head>
-        <meta charSet="utf-8" />
-        <meta content="width=device-width, initial-scale=1" name="viewport" />
-      </head>
-      <body className="w-full overflow-x-hidden overscroll-none dark:bg-mist-900 dark:text-mist-50">
-        <div className="flex h-screen w-screen items-center justify-center">
-          <p className="text-sm text-mist-500 dark:text-mist-400">Loading Headplane…</p>
-        </div>
-      </body>
-    </html>
+    <div className="flex h-screen w-screen items-center justify-center">
+      <p className="text-sm text-mist-500 dark:text-mist-400">Loading Headplane…</p>
+    </div>
   );
 }
 
