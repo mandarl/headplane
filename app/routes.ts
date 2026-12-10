@@ -44,6 +44,9 @@ export default [
   // Its clientAction forwards the form to the server endpoint instead.
   route("/login", "routes/auth/login/page.tsx"),
 
+  // Approves another device's sign-in (QR link from its login page).
+  route("/link", "routes/auth/link.tsx"),
+
   // Full-screen browser SSH/RDP terminals. Client-rendered; their
   // clientLoaders fetch /api/v1/{ssh,rdp}/:id (Go server mints the
   // 5-minute ephemeral pre-auth key). Outside the app chrome layout.

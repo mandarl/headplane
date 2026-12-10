@@ -74,6 +74,8 @@ func (s *Server) serveAPIv1(w http.ResponseWriter, r *http.Request, rest string)
 		s.handlePasskeyLoginOptions(w, r)
 	case rest == "/passkeys/login/verify" && method == http.MethodPost:
 		s.handlePasskeyLoginVerify(w, r)
+	case strings.HasPrefix(rest, "/link-login/"):
+		s.serveLinkLogin(w, r, strings.TrimPrefix(rest, "/link-login/"))
 	case strings.HasPrefix(rest, "/ssh/") && method == http.MethodGet:
 		s.handleTerminal(w, r, "ssh", strings.TrimPrefix(rest, "/ssh/"))
 	case strings.HasPrefix(rest, "/rdp/") && method == http.MethodGet:

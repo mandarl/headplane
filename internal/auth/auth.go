@@ -15,8 +15,9 @@ import (
 // Principal mirrors the TS Principal union. Exported so the HTTP
 // layer can branch on the principal kind (e.g. OIDC RP-initiated logout).
 type Principal struct {
-	Kind      string // "api_key" | "oidc"
+	Kind      string // "api_key" | "oidc" | "passkey"
 	SessionID string
+	ExpiresAt int64 // session expiry, unix seconds
 
 	// api_key principals
 	DisplayName string
@@ -149,6 +150,7 @@ func (s *Service) Require(r *http.Request) (*Principal, error) {
 		return &Principal{
 			Kind:        "api_key",
 			SessionID:   sess.id,
+			ExpiresAt:   sess.expiresAt,
 			DisplayName: display,
 			APIKey:      payload.APIKey,
 		}, nil
@@ -172,6 +174,7 @@ func (s *Service) Require(r *http.Request) (*Principal, error) {
 	p := &Principal{
 		Kind:      sess.kind,
 		SessionID: sess.id,
+		ExpiresAt: sess.expiresAt,
 		UserID:    user.id,
 		Subject:   user.sub,
 		Role:      NormalizeRole(user.role),
