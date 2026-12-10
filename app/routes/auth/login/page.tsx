@@ -13,12 +13,14 @@ import Card from "~/components/card";
 import Code from "~/components/code";
 import Input from "~/components/input";
 import Link from "~/components/link";
+import { postLoginPath, readPendingLink } from "~/lib/link-login";
 import { isWebAuthnSupported, loginWithPasskey } from "~/lib/passkey";
 import type { OidcErrorCode } from "~/server/oidc/provider";
 import { useLiveData } from "~/utils/live-data";
 
 import type { Route } from "./+types/page";
 import { OidcConfigErrorNotice, OidcDiscoveryFailedNotice } from "./config-error";
+import LinkPanel from "./link-panel";
 import Logout from "./logout";
 import { OidcErrorNotice } from "./oidc-error";
 
@@ -42,7 +44,7 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const res = await fetch(`${__PREFIX__}/api/v1/boot`, { credentials: "include" });
   if (res.ok) {
     // Already authenticated — the old loader redirected to /machines.
-    throw redirect("/machines");
+    throw redirect(postLoginPath());
   }
   const body = (await res.json().catch(() => null)) as { login?: LoginConfig } | null;
   const login: LoginConfig = body?.login ?? {
@@ -67,6 +69,8 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
     isOidcConnectorEnabled: login.oidcEnabled,
     oidcErrorCodes: login.oidcErrorCodes,
     passkeyEnabled: login.passkeyEnabled && isWebAuthnSupported(),
+    linkLoginEnabled: login.passkeyEnabled,
+    approvingLink: readPendingLink() !== null,
     urlState,
   };
 }
@@ -84,6 +88,9 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
   if (res.redirected) {
     // The server issued a session cookie and sent us to /machines —
     // continue client-side so the SPA boots authenticated.
+    if (readPendingLink()) {
+      throw redirect(postLoginPath());
+    }
     const url = new URL(res.url);
     throw redirect(url.pathname + url.search);
   }
@@ -96,7 +103,8 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 
 export default function Page({ loaderData, actionData }: Route.ComponentProps) {
   const { isCookieSecureEnabled, isOidcConnectorEnabled, oidcErrorCodes, urlState } = loaderData;
-  const { passkeyEnabled } = loaderData;
+  const { passkeyEnabled, linkLoginEnabled, approvingLink } = loaderData;
+  const [linking, setLinking] = useState(false);
 
   const [showCookieWarning, setShowCookieWarning] = useState(false);
   const [params] = useSearchParams();
@@ -137,9 +145,22 @@ export default function Page({ loaderData, actionData }: Route.ComponentProps) {
     return <Logout />;
   }
 
+  if (linking) {
+    return (
+      <div className="flex min-h-dvh w-full items-center justify-center p-4">
+        <Card className="max-w-md">
+          <LinkPanel
+            onApproved={() => window.location.assign(`${__PREFIX__}/machines`)}
+            onBack={() => setLinking(false)}
+          />
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-screen w-screen items-center justify-center">
-      <div>
+    <div className="flex min-h-dvh w-full items-center justify-center p-4">
+      <div className="w-full max-w-md">
         {urlState?.startsWith("error_") ? (
           <OidcErrorNotice code={urlState} />
         ) : oidcErrorCodes.includes("discovery_failed") ? (
@@ -147,7 +168,7 @@ export default function Page({ loaderData, actionData }: Route.ComponentProps) {
         ) : oidcErrorCodes.length > 0 ? (
           <OidcConfigErrorNotice errors={oidcErrorCodes} />
         ) : showCookieWarning ? (
-          <Card className="m-4 mb-4 max-w-md border border-red-500 sm:m-0 sm:mb-4">
+          <Card className="mb-4 max-w-md border border-red-500">
             <div className="flex items-center justify-between gap-4">
               <Card.Title className="text-red-500">Configuration Issue</Card.Title>
               <AlertCircle className="mb-2 h-6 w-6 text-red-500" />
@@ -167,8 +188,13 @@ export default function Page({ loaderData, actionData }: Route.ComponentProps) {
             ) : undefined}
           </Card>
         ) : undefined}
-        <Card className="m-4 max-w-md sm:m-0">
+        <Card className="max-w-md">
           <Card.Title>Welcome to Headplane</Card.Title>
+          {approvingLink ? (
+            <Card.Text className="mb-4 font-medium">
+              Sign in on this phone first, then you can approve the other device.
+            </Card.Text>
+          ) : undefined}
           <Form method="POST">
             <Card.Text>
               Enter an API key to authenticate with Headplane. You can generate one by running{" "}
@@ -209,7 +235,7 @@ export default function Page({ loaderData, actionData }: Route.ComponentProps) {
                     const result = await loginWithPasskey();
                     if (result === "ok") {
                       setCancelCount(0);
-                      window.location.assign(`${__PREFIX__}/machines`);
+                      window.location.assign(`${__PREFIX__}${postLoginPath()}`);
                     } else if (result === "timeout") {
                       setCancelCount(0);
                       setPasskeyError("The passkey request timed out. Try again.");
@@ -225,7 +251,7 @@ export default function Page({ loaderData, actionData }: Route.ComponentProps) {
                       setCancelCount(next);
                       if (next >= 2) {
                         setPasskeyError(
-                          "No passkey was used. If your device couldn't find one, sign in with your API key and register it under Settings → Passkeys first.",
+                          "No passkey was used. If yours is on another phone, choose “Sign in with another phone”. Otherwise sign in with your API key and add one under Settings → Passkeys.",
                         );
                       }
                     }
@@ -256,6 +282,11 @@ export default function Page({ loaderData, actionData }: Route.ComponentProps) {
                 </Card.Text>
               ) : undefined}
             </>
+          ) : undefined}
+          {linkLoginEnabled ? (
+            <Button className="mt-2 w-full" onClick={() => setLinking(true)} variant="light">
+              Sign in with another phone
+            </Button>
           ) : undefined}
           {isOidcConnectorEnabled ? (
             <RouterLink to="/oidc/start" prefetch="none" reloadDocument>

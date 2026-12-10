@@ -18,6 +18,7 @@ import (
 	"github.com/tale/headplane/internal/auth"
 	"github.com/tale/headplane/internal/hsapi"
 	"github.com/tale/headplane/internal/hscfg"
+	"github.com/tale/headplane/internal/linklogin"
 	"github.com/tale/headplane/internal/live"
 	"github.com/tale/headplane/internal/oidc"
 	"github.com/tale/headplane/internal/passkey"
@@ -77,6 +78,9 @@ type Server struct {
 	// false, in which case the passkey endpoints answer 404.
 	passkeySvc *passkey.Service
 
+	// Pending "sign in with another phone" requests.
+	linkLogins *linklogin.Store
+
 	// Phase 4: Headscale. hsCfg is the read-only Headscale config (nil-safe
 	// via its methods); liveStore is the versioned nodes/users cache feeding
 	// the API and the SSE stream. hsCapsMu guards the version-derived
@@ -107,6 +111,7 @@ func newServer(cfg *serverconfig.Config, basename, clientDir string, logger *slo
 		clientDir:   abs,
 		logger:      logger.With("component", "server"),
 		healthCheck: func() bool { return true },
+		linkLogins:  linklogin.NewStore(),
 		// Capabilities start permissive (as if the newest known
 		// Headscale) until /version detection succeeds, mirroring the
 		// TS detect loop in app/server/headscale/api/index.ts.
@@ -211,6 +216,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// 5. Static assets + SPA fallback for GET/HEAD under the basename.
 	if strings.HasPrefix(pathname, s.basename+"/") {
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			s.denyLinkFraming(w, pathname)
 			s.serveStatic(w, r, pathname)
 			return
 		}

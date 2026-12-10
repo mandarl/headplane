@@ -47,11 +47,31 @@ every computer you use.
 
 On the login page, click **Sign in with passkey** and follow your browser's
 prompt. On a computer that does not have your passkey provider (for example a
-machine without LastPass), the browser offers a QR code you can scan with your
-phone to complete the sign-in cross-device.
+machine without LastPass), the browser usually offers a QR code you can scan
+with your phone to complete the sign-in cross-device. Whether it does is up to
+the browser; Chrome on Android often does not.
 
 Passkey sign-in issues the same `_hp_auth` session cookie as the other login
 methods, and API-key login keeps working as a fallback.
+
+## Signing in with another phone
+
+When the browser does not offer its own QR code, use Headplane's:
+
+1. On the device you want to sign in, click **Sign in with another phone**. It
+   shows a QR code and a two-digit number.
+2. Scan the code with the camera of a phone that can sign in to Headplane. Sign
+   in there if asked.
+3. Check that both devices show the same number, then tap **Approve**.
+
+The first device is signed in as the approving user, with the same access. Its
+session ends no later than the session that approved it.
+
+If the approving phone signs in with Single Sign-On, sign in first and then scan
+the code; the SSO redirect does not return to the approval page.
+
+This option is available whenever passkeys are enabled
+(`webauthn.enabled: false` turns off both).
 
 ## Security notes
 
@@ -62,3 +82,6 @@ methods, and API-key login keeps working as a fallback.
 - Challenge tokens are single-use and expire after five minutes.
 - The authenticator's signature counter is tracked to detect cloned
   credentials.
+- "Sign in with another phone" requests are single-use and expire after two
+  minutes. The QR code alone cannot claim a session; only the device that
+  started the request can. Never approve a request you did not start yourself.
