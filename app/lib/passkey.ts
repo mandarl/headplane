@@ -78,6 +78,11 @@ function encodeCredential(cred: Credential): Record<string, unknown> {
       respJson[key] = bytesToB64(value);
     }
   }
+  // Registration only: lets the server record how the passkey is reachable.
+  const transports = (response as AuthenticatorAttestationResponse).getTransports?.();
+  if (transports) {
+    respJson["transports"] = transports;
+  }
   out["response"] = respJson;
   const ext = (cred as PublicKeyCredential).getClientExtensionResults();
   if (ext && Object.keys(ext).length > 0) {
@@ -130,9 +135,7 @@ async function postOptions(path: string): Promise<{
       : raw;
   return {
     token: data.token,
-    options: unwrapped as
-      | PublicKeyCredentialCreationOptions
-      | PublicKeyCredentialRequestOptions,
+    options: unwrapped as PublicKeyCredentialCreationOptions | PublicKeyCredentialRequestOptions,
   };
 }
 
@@ -180,9 +183,7 @@ async function ceremonyWithTimeout<T>(
   const timeoutMs = typeof options.timeout === "number" ? options.timeout : 120000;
   const ctrl = new AbortController();
   const timer = setTimeout(() => {
-    log(
-      `client-side timeout fired after ${timeoutMs + 5000}ms; aborting browser call`,
-    );
+    log(`client-side timeout fired after ${timeoutMs + 5000}ms; aborting browser call`);
     ctrl.abort();
   }, timeoutMs + 5000);
   try {
@@ -208,8 +209,7 @@ export async function registerPasskey(label: string): Promise<void> {
     hints: (options as { hints?: string[] }).hints,
   });
   try {
-    const uvpaa =
-      await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.();
+    const uvpaa = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.();
     log("register: isUserVerifyingPlatformAuthenticatorAvailable =", uvpaa);
   } catch (error) {
     log("register: platform-authenticator check threw", error);
@@ -220,10 +220,8 @@ export async function registerPasskey(label: string): Promise<void> {
     log("register: calling navigator.credentials.create()");
     credential = (await ceremonyWithTimeout(options, (signal) =>
       navigator.credentials.create({
-        publicKey: {
-          ...(decodeOptions(options) as PublicKeyCredentialCreationOptions),
-          signal,
-        },
+        publicKey: decodeOptions(options) as PublicKeyCredentialCreationOptions,
+        signal,
       }),
     )) as Credential | null;
     log("register: create() resolved", { id: credential?.id?.slice(0, 16) });
@@ -284,10 +282,8 @@ export async function loginWithPasskey(): Promise<PasskeyLoginResult> {
     log("login: calling navigator.credentials.get()");
     credential = (await ceremonyWithTimeout(options, (signal) =>
       navigator.credentials.get({
-        publicKey: {
-          ...(decodeOptions(options) as PublicKeyCredentialRequestOptions),
-          signal,
-        },
+        publicKey: decodeOptions(options) as PublicKeyCredentialRequestOptions,
+        signal,
       }),
     )) as Credential | null;
     log("login: get() resolved", { id: credential?.id?.slice(0, 16) });
