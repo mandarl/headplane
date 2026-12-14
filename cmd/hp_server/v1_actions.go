@@ -8,6 +8,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -556,17 +557,10 @@ func (s *Server) handleAuthKeyActions(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
-			// The expiry field is "<days> ..." (e.g. "30 days"); only the day
-			// count matters, mirroring Number(expiry.toString().split(" ")[0]).
-			days, err := strconv.Atoi(strings.Split(expiry, " ")[0])
+			expiration, err := parseKeyExpiry(expiry, time.Now())
 			if err != nil {
 				writeError(w, http.StatusBadRequest, "Invalid `expiry` in the form data.")
 				return
-			}
-			var expiration *time.Time
-			if days > 0 {
-				t := time.Now().Add(time.Duration(days) * 24 * time.Hour)
-				expiration = &t
 			}
 
 			var userPtr *string
@@ -580,7 +574,7 @@ func (s *Server) handleAuthKeyActions(w http.ResponseWriter, r *http.Request) {
 			}
 			// The dialog interpolates `key` into a `tailscale up --authkey`
 			// command, so it is the key string, like the old action's key.key.
-			writeJSON(w, http.StatusOK, map[string]any{"success": true, "key": strOf(created["key"])})
+			writeJSON(w, http.StatusOK, map[string]any{"success": true, "key": strOf(created["key"]), "id": strOf(created["id"])})
 		}
 	case "expire_preauthkey":
 		{
@@ -625,3 +619,29 @@ func containsStr(haystack []string, needle string) bool {
 
 // handleAgent, handleAgentSync, handleDnsActions and
 // handleRestrictionActions live in phase5.go.
+
+// parseKeyExpiry reads a pre-auth key's lifetime: "<n> days" as the auth-keys
+// dialog sends it (0 or a bare number of days means no expiry, as before), or
+// "<n> minutes" for the short-lived key behind a TailSocks join link.
+func parseKeyExpiry(expiry string, now time.Time) (*time.Time, error) {
+	fields := strings.Fields(expiry)
+	if len(fields) == 0 {
+		return nil, fmt.Errorf("empty expiry")
+	}
+	n, err := strconv.Atoi(fields[0])
+	if err != nil || n < 0 {
+		return nil, fmt.Errorf("invalid expiry %q", expiry)
+	}
+	unit := 24 * time.Hour
+	if len(fields) > 1 && strings.HasPrefix(fields[1], "minute") {
+		if n == 0 {
+			return nil, fmt.Errorf("invalid expiry %q", expiry)
+		}
+		unit = time.Minute
+	}
+	if n == 0 {
+		return nil, nil
+	}
+	t := now.Add(time.Duration(n) * unit)
+	return &t, nil
+}

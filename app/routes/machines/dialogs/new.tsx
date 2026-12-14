@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { Computer, FileKey2 } from "lucide-react";
+import { Computer, FileKey2, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -15,6 +15,8 @@ import type { User } from "~/types";
 import { cleanRegistrationKey, isRegistrationKey } from "~/utils/registration-key";
 import { getUserDisplayName } from "~/utils/user";
 
+import AddPhone from "./add-phone";
+
 const registerSchema = type({
   register_key: type("string").narrow(
     (key, ctx) => isRegistrationKey(key) || ctx.mustBe("a key starting with hskey-authreq-"),
@@ -27,10 +29,13 @@ export interface NewMachineProps {
   users: User[];
   isDisabled?: boolean;
   disabledKeys?: string[];
+  /** The signed-in user's Headscale user, preselected as a new phone's owner. */
+  headscaleUserId?: string;
 }
 
 export default function NewMachine(data: NewMachineProps) {
   const [pushDialog, setPushDialog] = useState(false);
+  const [phoneDialog, setPhoneDialog] = useState(false);
   const form = useForm({ schema: registerSchema });
   const navigate = useNavigate();
 
@@ -64,11 +69,27 @@ export default function NewMachine(data: NewMachineProps) {
           />
         </DialogPanel>
       </Dialog>
+      <AddPhone
+        defaultUserId={data.headscaleUserId}
+        isOpen={phoneDialog}
+        onOpenChange={setPhoneDialog}
+        server={data.server}
+        users={data.users}
+      />
       <Menu disabled={data.isDisabled}>
         <MenuTrigger className="rounded-md bg-indigo-500 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-500/90 dark:bg-indigo-500/90 dark:hover:bg-indigo-500/80">
           Add Device
         </MenuTrigger>
         <MenuContent>
+          <MenuItem
+            disabled={data.disabledKeys?.includes("pre-auth")}
+            onClick={() => setPhoneDialog(true)}
+          >
+            <div className="flex items-center gap-x-3">
+              <Smartphone className="w-4" />
+              Add a Phone (TailSocks)
+            </div>
+          </MenuItem>
           <MenuItem
             disabled={data.disabledKeys?.includes("register")}
             onClick={() => setPushDialog(true)}

@@ -1,6 +1,7 @@
 import Card from "~/components/card";
 import CodeBlock from "~/components/code-block";
 import QrCode from "~/components/qr-code";
+import { apiFetch } from "~/lib/api";
 import { isRegistrationKey, registrationKeyHint } from "~/utils/registration-key";
 
 import type { Route } from "./+types/add-device";
@@ -9,15 +10,37 @@ import type { Route } from "./+types/add-device";
 // /register page (see docs/features/add-device.md for the proxy rule). Public:
 // the key only identifies the request, and approving it needs a sign-in.
 export async function clientLoader() {
-  const key = window.location.hash.slice(1);
-  return { key: isRegistrationKey(key) ? key : null };
+  const hash = window.location.hash.slice(1);
+  const key = isRegistrationKey(hash) ? hash : null;
+  // Signed in here already (the same phone, or a phone that scanned the new
+  // device's QR): skip the QR and go straight to the approval, which still
+  // asks for a tap. A full navigation, as the approval page reads the fragment.
+  if (key && (await isSignedIn())) {
+    window.location.replace(`${__PREFIX__}/approve-device#${key}`);
+    return { key, forwarding: true };
+  }
+  return { key, forwarding: false };
 }
 
-export default function Page({ loaderData: { key } }: Route.ComponentProps) {
+async function isSignedIn(): Promise<boolean> {
+  try {
+    return (await apiFetch("/boot")).ok;
+  } catch {
+    return false;
+  }
+}
+
+export default function Page({ loaderData: { key, forwarding } }: Route.ComponentProps) {
   return (
     <main className="flex min-h-dvh w-full items-center justify-center p-4">
       <Card className="max-w-md">
-        {key ? <Instructions registrationKey={key} /> : <MissingKey />}
+        {forwarding ? (
+          <Card.Text>Opening the approval…</Card.Text>
+        ) : key ? (
+          <Instructions registrationKey={key} />
+        ) : (
+          <MissingKey />
+        )}
       </Card>
     </main>
   );

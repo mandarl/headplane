@@ -34,7 +34,24 @@ While Headplane is down, new devices cannot open this page. Use
    **Approve**. Tailscale connects on the new device by itself.
 
 Some devices, such as TVs, show a QR code that opens this page on your phone
-directly. Tap **Approve on this device instead**.
+directly. Tap **Approve on this device instead**. On a device already signed in
+to Headplane, the page skips its QR code and opens the approval directly.
 
 Approving needs permission to manage machines. Never approve a device you did
 not start adding yourself.
+
+## Adding a phone with TailSocks
+
+[TailSocks](https://github.com/bropines/tailsocks) can join a tailnet from a
+link, without typing the server address or waiting for an approval.
+
+1. In **Machines**, open **Add Device** and choose **Add a Phone (TailSocks)**.
+2. Pick the owner and tap **Create link**. Headplane creates a pre-auth key that
+   works once and lasts 10 minutes.
+3. On the same phone, tap **Open in TailSocks on this phone**. On another phone,
+   scan the QR code with TailSocks or the camera.
+4. TailSocks asks before it signs in. The dialog says when the phone has joined.
+
+Closing the dialog before the phone joins expires the key. Anyone who scans the
+QR code while it is valid can join the tailnet, so show it only to the phone
+you are adding. This needs a TailSocks build with `tailsocks://join` links.

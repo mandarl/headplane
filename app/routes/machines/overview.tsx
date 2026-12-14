@@ -215,6 +215,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
         </div>
         <NewMachine
           disabledKeys={loaderData.preAuth ? [] : ["pre-auth"]}
+          headscaleUserId={loaderData.headscaleUserId}
           isDisabled={!loaderData.writable}
           server={loaderData.publicServer ?? loaderData.server}
           users={loaderData.users}

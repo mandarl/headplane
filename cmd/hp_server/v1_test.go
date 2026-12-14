@@ -622,7 +622,7 @@ func TestV1AuthKeys(t *testing.T) {
 		"expiry": "30 days", "reusable": "on", "ephemeral": "off",
 	})
 	body = decodeBody(t, rec)
-	if rec.Code != http.StatusOK || body["success"] != true || body["key"] != "nodekey-sekret" {
+	if rec.Code != http.StatusOK || body["success"] != true || body["key"] != "nodekey-sekret" || body["id"] != "7" {
 		t.Fatalf("add: status = %d body = %v", rec.Code, body)
 	}
 	// expire_preauthkey.
@@ -926,6 +926,47 @@ func TestV1RegisterRejectedKey(t *testing.T) {
 		msg, _ := decodeBody(t, rec)["error"].(string)
 		if rec.Code != status || !strings.Contains(msg, "did not accept this key") {
 			t.Fatalf("status = %d error = %q, want %d and a key hint", rec.Code, msg, status)
+		}
+	}
+}
+
+func TestParseKeyExpiry(t *testing.T) {
+	now := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	cases := []struct {
+		in   string
+		want time.Duration // -1: no expiry
+		err  bool
+	}{
+		{"30 days", 30 * 24 * time.Hour, false},
+		{"0 days", -1, false},
+		{"7", 7 * 24 * time.Hour, false},
+		{"10 minutes", 10 * time.Minute, false},
+		{"1 minute", time.Minute, false},
+		{"0 minutes", 0, true},
+		{"-3 days", 0, true},
+		{"soon", 0, true},
+		{"", 0, true},
+	}
+	for _, c := range cases {
+		got, err := parseKeyExpiry(c.in, now)
+		if c.err {
+			if err == nil {
+				t.Errorf("%q: want error, got %v", c.in, got)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%q: %v", c.in, err)
+			continue
+		}
+		if c.want == -1 {
+			if got != nil {
+				t.Errorf("%q: want no expiry, got %v", c.in, got)
+			}
+			continue
+		}
+		if got == nil || got.Sub(now) != c.want {
+			t.Errorf("%q: got %v, want now+%v", c.in, got, c.want)
 		}
 	}
 }
