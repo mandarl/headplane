@@ -8,7 +8,12 @@ import Text from "~/components/text";
 import Title from "~/components/title";
 import { apiFetch } from "~/lib/api";
 import type { PreAuthKey, User } from "~/types";
-import { JOIN_KEY_MINUTES, formatCountdown, tailsocksJoinLink } from "~/utils/tailsocks-join";
+import {
+  JOIN_KEY_MINUTES,
+  formatCountdown,
+  tailsocksHostedBase,
+  tailsocksJoinLink,
+} from "~/utils/tailsocks-join";
 import { getUserDisplayName } from "~/utils/user";
 
 interface AddPhoneProps {
@@ -18,6 +23,8 @@ interface AddPhoneProps {
   users: User[];
   /** The signed-in user's Headscale user, preselected as the owner. */
   defaultUserId?: string;
+  /** Whether this Headplane hosts the TailSocks APK. */
+  tailsocksHosted?: boolean;
 }
 
 interface CreatedKey {
@@ -46,6 +53,7 @@ export default function AddPhone({
   server,
   users,
   defaultUserId,
+  tailsocksHosted,
 }: AddPhoneProps) {
   const initialOwner =
     (users.length === 1 ? users[0]?.id : users.find((u) => u.id === defaultUserId)?.id) ?? null;
@@ -138,6 +146,7 @@ export default function AddPhone({
               void expireUnused(phase.created);
               onOpenChange(false);
             }}
+            hosted={tailsocksHosted}
             server={server}
           />
         ) : phase.state === "joined" ? (
@@ -194,15 +203,20 @@ export default function AddPhone({
 function JoinCode({
   created,
   server,
+  hosted,
   onJoined,
   onClose,
 }: {
   created: CreatedKey;
   server: string;
+  hosted?: boolean;
   onJoined: () => void;
   onClose: () => void;
 }) {
-  const link = tailsocksJoinLink(server, created.key);
+  const hostedBase = hosted ? tailsocksHostedBase(window.location.origin, __PREFIX__) : undefined;
+  const link = tailsocksJoinLink(server, created.key, hostedBase);
+  const installLink = hostedBase ? `${hostedBase}/latest.apk` : undefined;
+  const [showInstall, setShowInstall] = useState(false);
   const [now, setNow] = useState(Date.now());
   const remaining = created.expiresAt - now;
 
@@ -260,8 +274,40 @@ function JoinCode({
       >
         Open in TailSocks on this phone
       </a>
-      <Text className="text-center text-sm">Or scan with another phone:</Text>
-      <QrCode alt="QR code that signs a phone in to this tailnet with TailSocks" value={link} />
+      {installLink ? (
+        <Text className="text-center text-sm">
+          No TailSocks yet?{" "}
+          <a
+            className="font-semibold text-indigo-600 underline dark:text-indigo-300"
+            href={installLink}
+          >
+            Install it
+          </a>{" "}
+          first, then come back and open the link.
+        </Text>
+      ) : undefined}
+      {showInstall && installLink ? (
+        <>
+          <Text className="text-center text-sm">
+            Scan with the other phone to download TailSocks, install it, then show the sign-in code
+            again:
+          </Text>
+          <QrCode alt="QR code that downloads the TailSocks app" value={installLink} />
+          <Button type="button" onClick={() => setShowInstall(false)}>
+            Show the sign-in code
+          </Button>
+        </>
+      ) : (
+        <>
+          <Text className="text-center text-sm">Or scan with another phone:</Text>
+          <QrCode alt="QR code that signs a phone in to this tailnet with TailSocks" value={link} />
+          {installLink ? (
+            <Button type="button" onClick={() => setShowInstall(true)}>
+              Other phone needs TailSocks? Show the download code
+            </Button>
+          ) : undefined}
+        </>
+      )}
       <Text className="text-center text-sm text-mist-600 dark:text-mist-300">
         Waiting for the phone… The link works once and expires in {formatCountdown(remaining)}.
         Anyone who scans it can join, so don&apos;t share it.

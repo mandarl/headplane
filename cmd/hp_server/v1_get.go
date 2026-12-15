@@ -243,6 +243,7 @@ func (s *Server) handleMachines(w http.ResponseWriter, r *http.Request) {
 		"rdpGatewayEnabled":       s.rdpGw != nil,
 		"server":                  s.cfg.Headscale.URL,
 		"supportsNodeOwnerChange": !s.getHsCaps().NodeOwnerIsImmutable,
+		"tailsocksHosted":         s.tailsocks != nil,
 		"users":                   users,
 		"writable":                s.authSvc.Can(p, auth.CapWriteMachines),
 	}

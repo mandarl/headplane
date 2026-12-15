@@ -31,6 +31,8 @@ export interface NewMachineProps {
   disabledKeys?: string[];
   /** The signed-in user's Headscale user, preselected as a new phone's owner. */
   headscaleUserId?: string;
+  /** Whether this Headplane hosts the TailSocks APK (tailsocks.release_repo). */
+  tailsocksHosted?: boolean;
 }
 
 export default function NewMachine(data: NewMachineProps) {
@@ -74,6 +76,7 @@ export default function NewMachine(data: NewMachineProps) {
         isOpen={phoneDialog}
         onOpenChange={setPhoneDialog}
         server={data.server}
+        tailsocksHosted={data.tailsocksHosted}
         users={data.users}
       />
       <Menu disabled={data.isDisabled}>

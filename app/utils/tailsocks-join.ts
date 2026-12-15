@@ -7,9 +7,19 @@
 /** How long the key behind a join link lasts. */
 export const JOIN_KEY_MINUTES = 10;
 
-export function tailsocksJoinLink(server: string, key: string): string {
+/**
+ * The join link. `updates`, when Headplane hosts the TailSocks APK, is where
+ * the app checks for its own updates from then on.
+ */
+export function tailsocksJoinLink(server: string, key: string, updates?: string): string {
   const params = new URLSearchParams({ server: server.replace(/\/+$/, ""), key });
+  if (updates) params.set("updates", updates.replace(/\/+$/, ""));
   return `tailsocks://join?${params.toString()}`;
+}
+
+/** Where this Headplane hosts TailSocks: its releases API and APK downloads. */
+export function tailsocksHostedBase(origin: string, prefix: string): string {
+  return `${origin}${prefix}/api/tailsocks`;
 }
 
 /** "9:05" for a countdown; never negative. */

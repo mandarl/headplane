@@ -285,3 +285,10 @@ integration:
 #   # when Headplane sits behind a reverse proxy and the public hostname
 #   # differs from the Host header the Go server sees, e.g.:
 #   rp_id: "headplane.example.com"
+
+# Host the TailSocks Android app. With a GitHub repository set, Headplane
+# mirrors its TailSocks releases at <base>/api/tailsocks: phones can download
+# the APK from the Add a Phone dialog, and TailSocks joined from there checks
+# Headplane for its updates. APKs are cached under server.data_path.
+# tailsocks:
+#   release_repo: "owner/tailsocks"

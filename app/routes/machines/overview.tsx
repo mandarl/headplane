@@ -34,6 +34,7 @@ type MachinesOverviewData = {
   rdpGatewayEnabled: boolean;
   server: string;
   supportsNodeOwnerChange: boolean;
+  tailsocksHosted: boolean;
   users: User[];
   writable: boolean;
 };
@@ -218,6 +219,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           headscaleUserId={loaderData.headscaleUserId}
           isDisabled={!loaderData.writable}
           server={loaderData.publicServer ?? loaderData.server}
+          tailsocksHosted={loaderData.tailsocksHosted}
           users={loaderData.users}
         />
       </div>

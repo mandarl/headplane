@@ -81,6 +81,9 @@ type Server struct {
 	// Pending "sign in with another phone" requests.
 	linkLogins *linklogin.Store
 
+	// TailSocks APK hosting; nil unless tailsocks.release_repo is set.
+	tailsocks *tailsocksMirror
+
 	// Phase 4: Headscale. hsCfg is the read-only Headscale config (nil-safe
 	// via its methods); liveStore is the versioned nodes/users cache feeding
 	// the API and the SSE stream. hsCapsMu guards the version-derived
@@ -105,7 +108,12 @@ func newServer(cfg *serverconfig.Config, basename, clientDir string, logger *slo
 	if err != nil {
 		abs = clientDir
 	}
+	var tailsocks *tailsocksMirror
+	if repo := cfg.TailSocksReleaseRepo(); repo != "" {
+		tailsocks = newTailsocksMirror(repo, cfg.Server.DataPath)
+	}
 	return &Server{
+		tailsocks:   tailsocks,
 		cfg:         cfg,
 		basename:    basename,
 		clientDir:   abs,
@@ -206,6 +214,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if pathname == s.basename+"/api/info" {
 		s.handleInfo(w, r)
+		return
+	}
+	if rest, ok := strings.CutPrefix(pathname, s.basename+tailsocksPrefix); ok && (rest == "" || strings.HasPrefix(rest, "/")) {
+		s.handleTailsocks(w, r, rest)
 		return
 	}
 	if pathname == s.basename+"/api/color-scheme" {

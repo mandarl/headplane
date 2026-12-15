@@ -55,3 +55,32 @@ link, without typing the server address or waiting for an approval.
 Closing the dialog before the phone joins expires the key. Anyone who scans the
 QR code while it is valid can join the tailnet, so show it only to the phone
 you are adding. This needs a TailSocks build with `tailsocks://join` links.
+
+### Hosting the app on Headplane
+
+Set `tailsocks.release_repo` to the GitHub repository whose releases you want
+phones to run (environment: `HEADPLANE_TAILSOCKS__RELEASE_REPO`):
+
+```yaml
+tailsocks:
+  release_repo: "owner/tailsocks"
+```
+
+Headplane then mirrors that repository's releases. The routes are public,
+because a phone uses them before it is on the tailnet:
+
+| Path                                            | What it serves                             |
+| ----------------------------------------------- | ------------------------------------------ |
+| `<base>/api/tailsocks/releases/latest`          | The newest release, in GitHub's JSON shape |
+| `<base>/api/tailsocks/releases`                 | The ten newest releases, betas included    |
+| `<base>/api/tailsocks/apk/<file>`               | One APK of those releases                  |
+| `<base>/api/tailsocks/latest.apk?abi=arm64-v8a` | Redirects to the newest APK for an ABI     |
+
+An APK is downloaded from GitHub the first time a phone asks for it and kept
+under `server.data_path`/tailsocks; older releases are removed.
+
+With hosting on, the Add a Phone dialog offers **Install it** for this phone and
+a download QR code for another phone. The join link also carries an `updates`
+address, and TailSocks checks Headplane for updates from then on. The app on
+the phone must be signed with the same key as the hosted APKs, or Android
+refuses the update.

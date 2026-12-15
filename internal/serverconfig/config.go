@@ -120,6 +120,13 @@ func (o *OIDCConfig) IsEnabled() bool {
 	return o != nil && (o.Enabled == nil || *o.Enabled)
 }
 
+// TailSocksConfig is the `tailsocks` section: where Headplane gets the
+// TailSocks APKs it hosts for phones. ReleaseRepo names a GitHub repository
+// ("owner/name") whose releases are mirrored; empty turns hosting off.
+type TailSocksConfig struct {
+	ReleaseRepo string `yaml:"release_repo"`
+}
+
 // RDPGatewayConfig mirrors the `rdp_gateway` section. Enabled defaults to
 // true when the section is present, mirroring the TS schema default.
 type RDPGatewayConfig struct {
@@ -158,6 +165,7 @@ type Config struct {
 	Integration *IntegrationConfig `yaml:"integration"`
 	RDPGateway  *RDPGatewayConfig  `yaml:"rdp_gateway"`
 	WebAuthn    *WebAuthnConfig    `yaml:"webauthn"`
+	TailSocks   *TailSocksConfig   `yaml:"tailsocks"`
 }
 
 // defaults returns a Config with the schema defaults applied.
@@ -500,7 +508,26 @@ func validate(cfg *Config) error {
 		}
 	}
 
+	if cfg.TailSocks != nil {
+		repo := strings.TrimSpace(cfg.TailSocks.ReleaseRepo)
+		if repo != "" && !githubRepo.MatchString(repo) {
+			return fmt.Errorf("config: tailsocks.release_repo %q must be a GitHub repository as owner/name", repo)
+		}
+		cfg.TailSocks.ReleaseRepo = repo
+	}
+
 	return nil
+}
+
+var githubRepo = regexp.MustCompile(`^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$`)
+
+// TailSocksReleaseRepo is the repository whose TailSocks releases Headplane
+// hosts, or "" when hosting is off.
+func (c *Config) TailSocksReleaseRepo() string {
+	if c == nil || c.TailSocks == nil {
+		return ""
+	}
+	return c.TailSocks.ReleaseRepo
 }
 
 // normalizeStringArray mirrors normalizeStringArray in config-schema.ts:
