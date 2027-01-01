@@ -19,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/tale/headplane/internal/agentctl"
 	"github.com/tale/headplane/internal/hsapi"
 )
 
@@ -96,6 +97,7 @@ type Manager struct {
 	api          HeadscaleAPI
 	headscaleURL string
 	logger       *slog.Logger
+	control      *agentctl.Client
 
 	mu          sync.Mutex
 	proc        *childProc
@@ -145,6 +147,7 @@ func NewManager(cfg Config, store HostInfoStore, api HeadscaleAPI, headscaleURL 
 		api:          api,
 		headscaleURL: headscaleURL,
 		logger:       logger.With("component", "agent"),
+		control:      agentctl.NewClient(cfg.WorkDir),
 		done:         make(chan struct{}),
 	}
 	m.ticker = time.NewTicker(cfg.CacheTTL)
@@ -164,6 +167,14 @@ func NewManager(cfg Config, store HostInfoStore, api HeadscaleAPI, headscaleURL 
 	}()
 	return m, nil
 }
+
+// NewManagerForTest returns a manager without a child process or sync loop.
+func NewManagerForTest(control *agentctl.Client, store HostInfoStore) *Manager {
+	return &Manager{control: control, store: store}
+}
+
+// Control returns a client for the running agent's control socket.
+func (m *Manager) Control() *agentctl.Client { return m.control }
 
 // Lookup returns the stored hostinfo payloads for the given node keys,
 // mirroring AgentManager.lookup.

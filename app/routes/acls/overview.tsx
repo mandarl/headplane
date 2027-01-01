@@ -1,4 +1,4 @@
-import { AlertCircle, Construction, Eye, FlaskConical, Pencil } from "lucide-react";
+import { AlertCircle, Eye, LayoutTemplate, Pencil } from "lucide-react";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { isRouteErrorResponse, useFetcher, useRevalidator } from "react-router";
 
@@ -10,10 +10,12 @@ import Notice from "~/components/notice";
 import PageError from "~/components/page-error";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/tabs";
 import { apiAction, apiGet } from "~/lib/api";
+import type { PopulatedNode } from "~/utils/node-info";
 import toast from "~/utils/toast";
 
 import type { Route } from "./+types/overview";
 import Fallback from "./components/fallback";
+import Templates from "./components/templates";
 
 const LazyEditor = lazy(() =>
   import("./components/cm.client").then((m) => ({ default: m.Editor })),
@@ -29,10 +31,18 @@ interface AclData {
   policy: string;
 }
 
-export async function clientLoader(): Promise<AclData> {
+export async function clientLoader(): Promise<AclData & { nodes: PopulatedNode[] }> {
   // Auth gates stay server-side: apiGet throws redirect("/login") on 401 and
   // Error (→ ErrorBoundary) on other failures, mirroring the old loader.
-  return apiGet<AclData>("/acls");
+  const [acl, nodes] = await Promise.all([
+    apiGet<AclData>("/acls"),
+    // Only suggestions for the templates, so the page works without them.
+    apiGet<{ populatedNodes: PopulatedNode[] }>("/machines").then(
+      (data) => data.populatedNodes,
+      () => [],
+    ),
+  ]);
+  return { ...acl, nodes };
 }
 
 // Response shapes of PATCH /admin/api/v1/acls (see the Phase 0 routes contract).
@@ -54,8 +64,11 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
   return result;
 }
 
-export default function Page({ loaderData: { access, writable, policy } }: Route.ComponentProps) {
+export default function Page({
+  loaderData: { access, writable, policy, nodes },
+}: Route.ComponentProps) {
   const [codePolicy, setCodePolicy] = useState(policy);
+  const [tab, setTab] = useState<string | number>("edit");
   const fetcher = useFetcher<typeof clientAction>();
   const { revalidate } = useRevalidator();
   const disabled = !access || !writable; // Disable if no permission or not writable
@@ -113,7 +126,7 @@ export default function Page({ loaderData: { access, writable, policy } }: Route
             "An unknown error occurred while trying to update the ACL policy."}
         </Notice>
       ) : undefined}
-      <Tabs className="mb-4" label="ACL Editor" defaultValue="edit">
+      <Tabs className="mb-4" label="ACL Editor" onValueChange={setTab} value={tab}>
         <TabsList>
           <TabsTab value="edit">
             <div className="flex items-center gap-2">
@@ -127,10 +140,10 @@ export default function Page({ loaderData: { access, writable, policy } }: Route
               <span>Preview changes</span>
             </div>
           </TabsTab>
-          <TabsTab value="preview">
+          <TabsTab value="templates">
             <div className="flex items-center gap-2">
-              <FlaskConical className="p-1" />
-              <span>Preview rules</span>
+              <LayoutTemplate className="p-1" />
+              <span>Templates</span>
             </div>
           </TabsTab>
         </TabsList>
@@ -144,16 +157,36 @@ export default function Page({ loaderData: { access, writable, policy } }: Route
             <LazyDiffer left={policy} right={codePolicy} />
           </Suspense>
         </TabsPanel>
-        <TabsPanel value="preview">
-          <div className="flex flex-col items-center py-8">
-            <Construction />
-            <p className="mt-4 w-1/2 text-center">
-              Previewing rules is not available yet. This feature is still in development and is
-              pretty complicated to implement. Hopefully I will be able to get to it soon.
-            </p>
-          </div>
+        <TabsPanel value="templates">
+          <Templates
+            nodes={nodes}
+            onApply={(next) => {
+              setCodePolicy(next);
+              setTab("diff");
+            }}
+            policy={codePolicy}
+          />
         </TabsPanel>
       </Tabs>
+      {!writable && codePolicy !== policy ? (
+        <div className="mb-4 max-w-prose">
+          <p className="mb-3">
+            Headplane cannot save this, because Headscale reads its policy from a file. Copy it,
+            save it on the server, and check it with{" "}
+            <Code>headscale policy check -f &lt;file&gt;</Code> before you replace the old one and
+            reload Headscale.
+          </p>
+          <Button
+            onClick={async () => {
+              await navigator.clipboard.writeText(codePolicy);
+              toast("Copied policy to clipboard");
+            }}
+            variant="heavy"
+          >
+            Copy policy
+          </Button>
+        </div>
+      ) : undefined}
       <Button
         className="mr-2"
         disabled={
@@ -169,7 +202,7 @@ export default function Page({ loaderData: { access, writable, policy } }: Route
         Save
       </Button>
       <Button
-        disabled={disabled || fetcher.state !== "idle" || codePolicy === policy}
+        disabled={fetcher.state !== "idle" || codePolicy === policy}
         onClick={() => {
           // Reset the editor to the original policy
           setCodePolicy(policy);

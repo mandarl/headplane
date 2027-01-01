@@ -4,6 +4,7 @@ import {
   CircleUser,
   Globe,
   Lock,
+  LogOut,
   Monitor,
   Moon,
   Server,
@@ -42,6 +43,7 @@ export interface HeaderProps {
 
 const tabs = [
   { to: "/machines", icon: Server, label: "Machines", key: "machines" },
+  { to: "/exit-nodes", icon: LogOut, label: "Exit Nodes", key: "machines" },
   { to: "/users", icon: Users, label: "Users", key: "users" },
   { to: "/acls", icon: Lock, label: "Access Control", key: "policy" },
   { to: "/dns", icon: Globe, label: "DNS", key: "dns" },

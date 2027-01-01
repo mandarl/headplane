@@ -34,6 +34,9 @@ func main() {
 	defer agent.Shutdown()
 
 	agent.Connect()
+	if err := agent.ServeControl(cfg.WorkDir); err != nil {
+		log.Error("Cannot open the control socket: %s", err)
+	}
 
 	enc := json.NewEncoder(os.Stdout)
 	scanner := bufio.NewScanner(os.Stdin)

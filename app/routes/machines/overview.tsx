@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Info, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
+import Button from "~/components/button";
 import Code from "~/components/code";
 import Input from "~/components/input";
 import Link from "~/components/link";
@@ -14,6 +15,8 @@ import { sortNodeTags, type PopulatedNode } from "~/utils/node-info";
 import toast from "~/utils/toast";
 
 import type { Route } from "./+types/overview";
+import AttentionPanel from "./components/attention-panel";
+import { useConnections } from "./components/connection";
 import { MachineFilters } from "./components/machine-filters";
 import MachineRow from "./components/machine-row";
 import NewMachine from "./dialogs/new";
@@ -25,6 +28,7 @@ type MachinesOverviewData = {
     nodeCount: number;
     nodeKey?: string;
   } | null;
+  dismissedWarnings?: string[];
   headscaleUserId: string | null;
   magic: string | null;
   nodes: Machine[];
@@ -85,6 +89,8 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+
+  const { connections, isChecking, check } = useConnections();
 
   const searchQuery = searchParams.get("q") ?? "";
   const { filterUser, filterTag, filterStatus, filterRoute, hasActiveFilters } =
@@ -223,6 +229,12 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           users={loaderData.users}
         />
       </div>
+      <AttentionPanel
+        agentNodeKey={loaderData.agent?.nodeKey}
+        canDismiss={loaderData.writable}
+        dismissed={loaderData.dismissedWarnings ?? []}
+        nodes={loaderData.populatedNodes}
+      />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="relative w-64">
           <Input
@@ -251,13 +263,30 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           )}
         </div>
         <MachineFilters users={loaderData.users} populatedNodes={loaderData.populatedNodes} />
+        {loaderData.agent ? (
+          <Button
+            disabled={isChecking}
+            onClick={() =>
+              void check(
+                filteredAndSortedNodes
+                  .filter(
+                    (node) =>
+                      node.online && !node.expired && node.nodeKey !== loaderData.agent?.nodeKey,
+                  )
+                  .map((node) => node.id),
+              )
+            }
+          >
+            {isChecking ? "Checking…" : "Check connections"}
+          </Button>
+        ) : undefined}
         <span className="ml-auto text-sm whitespace-nowrap text-mist-500">
           {searchQuery || hasActiveFilters
             ? `Showing ${filteredAndSortedNodes.length} of ${loaderData.populatedNodes.length} machines`
             : `${loaderData.populatedNodes.length} machines`}
         </span>
       </div>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-160 table-auto rounded-lg">
           <thead className="text-mist-600 dark:text-mist-300">
             <tr className="px-0.5 text-left">
@@ -417,6 +446,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
             ) : (
               filteredAndSortedNodes.map((node) => (
                 <MachineRow
+                  connection={connections[node.id]}
                   existingTags={sortNodeTags(loaderData.nodes)}
                   isAgent={
                     loaderData.agent !== undefined
