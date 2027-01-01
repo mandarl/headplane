@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -30,8 +31,10 @@ const (
 	pingAttemptTimeout = 2500 * time.Millisecond
 	manageTimeout      = 12 * time.Second
 	manageDialTimeout  = 6 * time.Second
-	maxControlBody     = 64 << 10
-	maxManageAnswer    = 1 << 20
+	// Long enough after a file for its connection to be gone.
+	freeMemoryAfter = 10 * time.Second
+	maxControlBody  = 64 << 10
+	maxManageAnswer = 1 << 20
 )
 
 // managePaths is everything Headplane may ask of a TailSocks.
@@ -253,7 +256,11 @@ func (c *control) sendFile(w http.ResponseWriter, r *http.Request) {
 	}
 	select {
 	case c.sending <- struct{}{}:
-		defer func() { <-c.sending }()
+		defer func() {
+			<-c.sending
+			// Go would hold on to the tens of megabytes a transfer takes.
+			time.AfterFunc(freeMemoryAfter, debug.FreeOSMemory)
+		}()
 	default:
 		refuse(w, http.StatusTooManyRequests, "Another file is being sent. Try again when it is done")
 		return
