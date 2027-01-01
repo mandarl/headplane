@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/tale/headplane/internal/agentctl"
+	"tailscale.com/ipn/ipnext"
 	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/types/key"
 )
@@ -33,6 +34,15 @@ func TestManagePathOK(t *testing.T) {
 			t.Errorf("managePathOK(%s %s) = %v", c.method, c.path, got)
 		}
 	}
+}
+
+func TestTaildropIsLinkedIn(t *testing.T) {
+	for def := range ipnext.Extensions() {
+		if def.Name() == "taildrop" {
+			return
+		}
+	}
+	t.Fatal("without the taildrop extension the agent cannot send files")
 }
 
 func TestPingResultAndRanking(t *testing.T) {

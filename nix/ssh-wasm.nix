@@ -14,7 +14,7 @@ in
     version = (builtins.fromJSON (builtins.readFile ../package.json)).version;
     src = ../.;
     subPackages = ["cmd/hp_ssh"];
-    vendorHash = "sha256-TkPS3eK7d7F/e2PDRs1w+kZWAcvlX333DnWSWutPq3g=";
+    vendorHash = "sha256-WN9rr7BTtqpe/SEOClNTyh0n4oaOpOlax/UWCluAd34=";
     env.CGO_ENABLED = 0;
 
     nativeBuildInputs = [go];
