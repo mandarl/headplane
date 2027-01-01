@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 
 	"github.com/tale/headplane/internal/config"
@@ -23,6 +24,10 @@ type errorOutput struct {
 }
 
 func main() {
+	// The agent is idle nearly all the time and often shares a small machine
+	// with Headscale, so a smaller heap is worth the extra collections.
+	debug.SetGCPercent(50)
+
 	log := util.GetLogger()
 	cfg, err := config.Load()
 	if err != nil {
