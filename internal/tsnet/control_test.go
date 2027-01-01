@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tale/headplane/internal/agentctl"
 	"tailscale.com/ipn/ipnext"
@@ -33,6 +35,25 @@ func TestManagePathOK(t *testing.T) {
 		if got := managePathOK(c.method, c.path); got != c.want {
 			t.Errorf("managePathOK(%s %s) = %v", c.method, c.path, got)
 		}
+	}
+}
+
+func TestPacedReader(t *testing.T) {
+	start := time.Now()
+	in := strings.Repeat("x", 100_000)
+	out, err := io.ReadAll(&pacedReader{ctx: context.Background(), r: strings.NewReader(in), bytesPerSecond: 500_000})
+	if err != nil || string(out) != in {
+		t.Fatalf("%d bytes, %v", len(out), err)
+	}
+	if took := time.Since(start); took < 150*time.Millisecond {
+		t.Fatalf("100 kB at 500 kB/s took %v", took)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	p := &pacedReader{ctx: ctx, r: strings.NewReader(in), bytesPerSecond: 1}
+	if _, err := io.ReadAll(p); !errors.Is(err, context.Canceled) {
+		t.Fatalf("a cancelled read gave %v", err)
 	}
 }
 
