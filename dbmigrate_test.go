@@ -189,6 +189,8 @@ func TestMigrateWebAuthnCredentials(t *testing.T) {
 		t.Fatalf("Migrate: %v", err)
 	}
 	hasTable(t, db, "webauthn_credentials")
+	hasTable(t, db, "dismissed_warnings")
+	hasTable(t, db, "managed_devices")
 
 	var cols string
 	row := db.QueryRow(`SELECT group_concat(name, ',') FROM pragma_table_info('webauthn_credentials')`)

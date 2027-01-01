@@ -68,6 +68,11 @@ instance. You should now see additional options in the UI, such as host
 information about each node and the ability to open SSH sessions directly from
 the browser if the nodes have Tailscale SSH enabled.
 
+The agent also does the work behind [Device Tools](/features/device-tools):
+checking connections, sending files and managing TailSocks. Headplane asks it
+through a Unix socket, `agent.sock`, in the agent's working directory. Only the
+user running Headplane can open that socket.
+
 <figure>
     <img class="dark-only" src="../assets/machine-dark.png" />
     <img class="light-only" src="../assets/machine-light.png" />

@@ -38,6 +38,10 @@ func (s *Server) serveAPIv1(w http.ResponseWriter, r *http.Request, rest string)
 			return
 		}
 		s.handleMachine(w, r, id)
+	case strings.HasPrefix(rest, "/devices/"):
+		s.serveDevices(w, r, strings.TrimPrefix(rest, "/devices/"))
+	case rest == "/warnings/dismiss" && method == http.MethodPost:
+		s.handleDismissWarning(w, r)
 	case rest == "/users" && method == http.MethodGet:
 		s.handleUsers(w, r)
 	case rest == "/users/actions" && method == http.MethodPost:
@@ -97,7 +101,7 @@ func (s *Server) serveAPIv1(w http.ResponseWriter, r *http.Request, rest string)
 // 405 over 404 for a right-path/wrong-method request).
 func knownAPIPath(rest string) bool {
 	switch rest {
-	case "/boot", "/home", "/home/link", "/machines", "/machines/actions",
+	case "/warnings/dismiss", "/boot", "/home", "/home/link", "/machines", "/machines/actions",
 		"/users", "/users/actions", "/acls", "/dns", "/dns/actions", "/settings",
 		"/settings/auth-keys", "/settings/auth-keys/actions",
 		"/settings/restrictions", "/settings/restrictions/actions",

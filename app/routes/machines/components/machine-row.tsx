@@ -18,6 +18,7 @@ import { formatTimeDelta } from "~/utils/time";
 import toast from "~/utils/toast";
 import { getUserDisplayName } from "~/utils/user";
 
+import { ConnectionChip, type ConnectionState } from "./connection";
 import MenuOptions from "./menu";
 
 interface Props {
@@ -29,6 +30,7 @@ interface Props {
   existingTags?: string[];
   rdpGatewayEnabled?: boolean;
   supportsNodeOwnerChange: boolean;
+  connection?: ConnectionState;
 }
 
 export default function MachineRow({
@@ -40,6 +42,7 @@ export default function MachineRow({
   existingTags,
   rdpGatewayEnabled,
   supportsNodeOwnerChange,
+  connection,
 }: Props) {
   const uiTags = useMemo(() => uiTagsForNode(node, isAgent), [node, isAgent]);
 
@@ -135,6 +138,7 @@ export default function MachineRow({
                 {formatTimeDelta(new Date(node.lastSeen))}
               </p>
             )}
+            {connection ? <ConnectionChip state={connection} /> : undefined}
           </div>
         </div>
       </td>

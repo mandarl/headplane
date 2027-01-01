@@ -64,8 +64,10 @@ export default [
     ...prefix("/machines", [
       index("routes/machines/overview.tsx"),
       route("/:id", "routes/machines/machine.tsx"),
+      route("/:id/manage", "routes/machines/manage.tsx"),
     ]),
 
+    route("/exit-nodes", "routes/exit-nodes/overview.tsx"),
     route("/users", "routes/users/overview.tsx"),
     route("/acls", "routes/acls/overview.tsx"),
     route("/dns", "routes/dns/overview.tsx"),

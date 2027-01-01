@@ -85,5 +85,23 @@ export const webauthnCredentials = sqliteTable("webauthn_credentials", {
   last_used_at: integer("last_used_at", { mode: "timestamp" }),
 });
 
+// Warnings on the Machines page that someone marked as fine. The key names the
+// warning and what it is about, so a changed situation warns again.
+export const dismissedWarnings = sqliteTable("dismissed_warnings", {
+  key: text("key").primaryKey(),
+  dismissed_by: text("dismissed_by"),
+  dismissed_at: integer("dismissed_at", { mode: "timestamp" }).$default(() => new Date()),
+});
+
+// TailSocks devices this Headplane is paired with. The token is encrypted with
+// a key derived from the cookie secret.
+export const managedDevices = sqliteTable("managed_devices", {
+  node_key: text("node_key").primaryKey(),
+  token: text("token").notNull(),
+  device_class: text("device_class").notNull(), // 'owner' | 'guest'
+  paired_by: text("paired_by"),
+  paired_at: integer("paired_at", { mode: "timestamp" }).$default(() => new Date()),
+});
+
 export type WebauthnCredentialRecord = typeof webauthnCredentials.$inferSelect;
 export type WebauthnCredentialInsert = typeof webauthnCredentials.$inferInsert;

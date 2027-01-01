@@ -1,5 +1,6 @@
 import { Cog, Ellipsis, Monitor, SquareTerminal } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 
 import Button from "~/components/button";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "~/components/menu";
@@ -13,6 +14,7 @@ import Move from "../dialogs/move";
 import RDPGateway from "../dialogs/rdp-gateway";
 import Rename from "../dialogs/rename";
 import Routes from "../dialogs/routes";
+import SendFile from "../dialogs/send-file";
 import Tags from "../dialogs/tags";
 
 interface MenuProps {
@@ -27,7 +29,16 @@ interface MenuProps {
   rdpGatewayEnabled?: boolean;
 }
 
-type Modal = "rename" | "expire" | "remove" | "routes" | "move" | "tags" | "rdp-gateway" | null;
+type Modal =
+  | "rename"
+  | "expire"
+  | "remove"
+  | "routes"
+  | "move"
+  | "tags"
+  | "rdp-gateway"
+  | "send-file"
+  | null;
 
 export default function MachineMenu({
   node,
@@ -40,7 +51,11 @@ export default function MachineMenu({
   agentEnabled,
   rdpGatewayEnabled,
 }: MenuProps) {
+  const navigate = useNavigate();
   const [modal, setModal] = useState<Modal>(null);
+  const isReachable = agentEnabled && node.online && !node.expired;
+  // TailSocks reports Linux unless told to say Android, so offer it for both.
+  const mayRunTailSocks = ["linux", "android"].includes(node.hostInfo?.OS?.toLowerCase() ?? "");
   const supportsTailscaleSSH = agentEnabled && node.online && !node.expired;
   const isWindows = node.hostInfo?.OS?.toLowerCase() === "windows";
   const supportsRDP = agentEnabled && node.online && !node.expired && isWindows;
@@ -90,6 +105,15 @@ export default function MachineMenu({
         <RDPGateway
           isOpen={modal === "rdp-gateway"}
           node={node}
+          setIsOpen={(isOpen) => {
+            if (!isOpen) setModal(null);
+          }}
+        />
+      )}
+      {modal === "send-file" && (
+        <SendFile
+          isOpen={modal === "send-file"}
+          machine={node}
           setIsOpen={(isOpen) => {
             if (!isOpen) setModal(null);
           }}
@@ -218,6 +242,12 @@ export default function MachineMenu({
           )}
           {supportsRDPGateway && (
             <MenuItem onClick={() => setModal("rdp-gateway")}>RDP Gateway</MenuItem>
+          )}
+          {isReachable && <MenuItem onClick={() => setModal("send-file")}>Send a file</MenuItem>}
+          {agentEnabled && mayRunTailSocks && (
+            <MenuItem onClick={() => void navigate(`/machines/${node.id}/manage`)}>
+              Manage TailSocks
+            </MenuItem>
           )}
           <MenuSeparator />
           <MenuItem variant="danger" disabled={node.expired} onClick={() => setModal("expire")}>

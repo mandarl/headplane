@@ -21,6 +21,7 @@ import { isNoExpiry, type PopulatedNode } from "~/utils/node-info";
 import { getUserDisplayName } from "~/utils/user";
 
 import type { Route } from "./+types/machine";
+import { ConnectionChip, useConnections } from "./components/connection";
 import { mapTagsToComponents, uiTagsForNode } from "./components/machine-row";
 import MenuOptions from "./components/menu";
 import Routes from "./dialogs/routes";
@@ -80,6 +81,8 @@ export default function Page({
   },
 }: Route.ComponentProps) {
   const [showRouting, setShowRouting] = useState(false);
+  const { connections, isChecking, check } = useConnections();
+  const connection = connections[node.id];
   const [editingService, setEditingService] = useState<{
     proto: string;
     port: number;
@@ -168,6 +171,17 @@ export default function Page({
           </div>
         </div>
       </div>
+      {agent && agent.nodeKey !== node.nodeKey && node.online && !node.expired ? (
+        <div className="mb-8 flex flex-wrap items-center gap-3">
+          <Button disabled={isChecking} onClick={() => void check([node.id])}>
+            Check connection
+          </Button>
+          {connection ? <ConnectionChip state={connection} /> : undefined}
+          <span className="text-sm text-mist-600 dark:text-mist-300">
+            Measured from the Headplane server
+          </span>
+        </div>
+      ) : undefined}
       <Routes isOpen={showRouting} node={node} setIsOpen={setShowRouting} />
       {editingService ? (
         <ServiceDescription

@@ -234,6 +234,7 @@ func (s *Server) handleMachines(w http.ResponseWriter, r *http.Request) {
 
 	resp := map[string]any{
 		"agent":                   s.agentInfo(),
+		"dismissedWarnings":       s.dismissedWarnings(),
 		"headscaleUserId":         p.HeadscaleUserID,
 		"magic":                   magic,
 		"nodes":                   nodes,

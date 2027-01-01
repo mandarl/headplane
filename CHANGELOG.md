@@ -1,3 +1,13 @@
+# Next
+
+- Added [Device Tools](/features/device-tools), which work through the Headplane Agent: check whether a machine answers and whether the connection is direct or relayed, send it a file through Taildrop, and manage TailSocks on Android devices.
+- Added a "Needs attention" list to the Machines page for expired and expiring keys, offline routers, unapproved routes, overlapping subnets and old clients. Each one can be dismissed.
+- Added an Exit Nodes page for approving exit nodes.
+- Added policy templates to Access Control, in place of the unfinished "Preview rules" tab. With a file-based policy, the edited policy can be copied.
+- Fixed the Machines page being wider than the screen on phones.
+
+---
+
 # 0.7.0-beta.4 (May 31, 2026)
 
 > This is a beta release. Please report any issues you encounter.

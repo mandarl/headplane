@@ -54,6 +54,7 @@ export default defineConfig({
               { text: "Passkeys", link: "/features/passkeys" },
               { text: "Adding Devices by QR Code", link: "/features/add-device" },
               { text: "Headplane Agent", link: "/features/agent" },
+              { text: "Device Tools", link: "/features/device-tools" },
               { text: "Browser SSH", link: "/features/ssh" },
             ],
           },
