@@ -15,6 +15,8 @@ import (
 
 	"github.com/tale/headplane/internal/agentctl"
 	"github.com/tale/headplane/internal/util"
+	// tsnet leaves Taildrop out unless it is asked for.
+	_ "tailscale.com/feature/taildrop"
 	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/tailcfg"
 	"tailscale.com/types/key"
@@ -27,6 +29,7 @@ const (
 	pingAttempts       = 4
 	pingAttemptTimeout = 2500 * time.Millisecond
 	manageTimeout      = 12 * time.Second
+	manageDialTimeout  = 6 * time.Second
 	maxControlBody     = 64 << 10
 	maxManageAnswer    = 1 << 20
 )
@@ -318,8 +321,14 @@ func doManage(ctx context.Context, dial dialFunc, addr string, in agentctl.Manag
 	}
 	// Says that this client knows the current API, not just its first build.
 	req.Header.Set("X-Tailsocks-Remote", "2")
+	// Machines that drop the attempt silently should not take the whole time.
+	dialSoon := func(ctx context.Context, network, addr string) (net.Conn, error) {
+		ctx, cancel := context.WithTimeout(ctx, manageDialTimeout)
+		defer cancel()
+		return dial(ctx, network, addr)
+	}
 	client := &http.Client{
-		Transport: &http.Transport{DialContext: dial, DisableKeepAlives: true},
+		Transport: &http.Transport{DialContext: dialSoon, DisableKeepAlives: true},
 		// The API never redirects, and a redirect would take the token along.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
