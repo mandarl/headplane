@@ -38,7 +38,7 @@ switch approves it or takes the approval back.
 
 Choose **Send a file** in a machine's menu. Headplane passes the file on through
 Taildrop as it arrives and does not store it. Files can be 2 GB at most, and one
-file is sent at a time.
+file is sent at a time, at no more than 8 MB per second.
 
 Taildrop only works between devices of the same owner. The agent's node must
 therefore belong to the same user as the receiving device. A tagged agent, which

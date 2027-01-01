@@ -27,6 +27,7 @@ func main() {
 	// The agent is idle nearly all the time and often shares a small machine
 	// with Headscale, so a smaller heap is worth the extra collections.
 	debug.SetGCPercent(50)
+	debug.SetMemoryLimit(40 << 20)
 
 	log := util.GetLogger()
 	cfg, err := config.Load()

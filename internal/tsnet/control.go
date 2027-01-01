@@ -31,6 +31,7 @@ const (
 	pingAttemptTimeout = 2500 * time.Millisecond
 	manageTimeout      = 12 * time.Second
 	manageDialTimeout  = 6 * time.Second
+	sendRate           = 8 << 20
 	// Long enough after a file for its connection to be gone.
 	freeMemoryAfter = 10 * time.Second
 	maxControlBody  = 64 << 10
@@ -271,11 +272,41 @@ func (c *control) sendFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// PushFile streams: nothing is written to this machine's disk.
-	if err := c.agent.Lc.PushFile(r.Context(), peer.ID, r.ContentLength, name, r.Body); err != nil {
+	body := &pacedReader{ctx: r.Context(), r: r.Body, bytesPerSecond: sendRate}
+	if err := c.agent.Lc.PushFile(r.Context(), peer.ID, r.ContentLength, name, body); err != nil {
 		refuse(w, http.StatusBadGateway, "The device did not take the file: %v", err)
 		return
 	}
 	reply(w, http.StatusOK, struct{}{})
+}
+
+// pacedReader reads at a bounded rate, which keeps the buffers on the way to
+// the device short and leaves the processor some time for Headscale.
+type pacedReader struct {
+	ctx            context.Context
+	r              io.Reader
+	bytesPerSecond int
+	next           time.Time
+}
+
+func (p *pacedReader) Read(b []byte) (int, error) {
+	if wait := time.Until(p.next); wait > 0 {
+		select {
+		case <-time.After(wait):
+		case <-p.ctx.Done():
+			return 0, p.ctx.Err()
+		}
+	}
+	if len(b) > 256<<10 {
+		b = b[:256<<10]
+	}
+	n, err := p.r.Read(b)
+	// Time lost to a slow device is not made up for with a burst.
+	if now := time.Now(); p.next.Before(now) {
+		p.next = now
+	}
+	p.next = p.next.Add(time.Duration(n) * time.Second / time.Duration(p.bytesPerSecond))
+	return n, err
 }
 
 // FileNameOK reports whether name is a plain file name.
